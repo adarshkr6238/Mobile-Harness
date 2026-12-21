@@ -11,7 +11,7 @@
   <br />
 
   [![Latest release](https://img.shields.io/github/v/release/techjarves/Mobile-Harness?label=Release&color=F28C52&style=flat-square&logo=github&logoColor=white)](https://github.com/techjarves/Mobile-Harness/releases/latest)
-  [![Android 9+](https://img.shields.io/badge/Android-9%2B-3DDC84?style=flat-square&logo=android&logoColor=white)](#system-requirements)
+  [![Android 8+](https://img.shields.io/badge/Android-8%2B-3DDC84?style=flat-square&logo=android&logoColor=white)](#system-requirements)
   [![ARM64](https://img.shields.io/badge/CPU-ARM64-5B8DEF?style=flat-square)](#system-requirements)
   [![MIT License](https://img.shields.io/badge/License-MIT-8B7CF6?style=flat-square&logo=opensourceinitiative&logoColor=white)](LICENSE)
   [![Watch demo](https://img.shields.io/badge/Watch-Demo-FF0000?style=flat-square&logo=youtube&logoColor=white)](https://www.youtube.com/techjarves)
@@ -58,7 +58,7 @@
 </div>
 
 <p align="center">
-  <strong>ARM64 Android 9+</strong><br />
+  <strong>ARM64 Android 8+</strong><br />
   <sub>Direct APK installation · No root required · No USB or wireless ADB pairing</sub>
 </p>
 
@@ -151,13 +151,13 @@ Download the latest signed release APK from [GitHub Releases](https://github.com
 ```text
 Target Architecture : ARM64 (arm64-v8a)
 Package Version     : latest release
-Minimum OS Level    : Android 9.0 (API 28)
+Minimum OS Level    : Android 8.0 (API 26)
 ```
 
 <details>
 <summary><b>"App not installed" / "package appears to be invalid"?</b></summary>
 
-- Make sure the phone is 64-bit ARM (arm64-v8a) on Android 9 or newer. 32-bit-only phones cannot install it.
+- Make sure the phone is 64-bit ARM (arm64-v8a) on Android 8 or newer. 32-bit-only phones cannot install it.
 - Download the APK again from the link above and wait for the download to finish completely. A partial file fails to install.
 - Each release lists a `.sha256` checksum. Compare it with the file you downloaded (for example with a file-hash app) to make sure the download is complete.
 - If an older Mobile Harness build from another source (for example a store mirror or a fork) is installed, uninstall it first. Android refuses to update an app signed by a different key.
@@ -325,7 +325,7 @@ flowchart TB
 
 | Metric | Minimum Specification | Recommended Specification |
 | :--- | :--- | :--- |
-| **Operating System** | Android 9.0 (API level 28) | Android 13.0+ (API level 33+) |
+| **Operating System** | Android 8.0 (API level 26) | Android 13.0+ (API level 33+) |
 | **CPU Architecture** | 64-bit ARM (`arm64-v8a`) | High-performance 8-Core ARM64 (Snapdragon 8 Gen 1+ / Dimensity) |
 | **RAM** | 4 GB | 8 GB or more |
 | **Free Storage** | 2.5 GB (Base Runtime) | 8.0 GB+ (For multi-language toolchains and build caches) |

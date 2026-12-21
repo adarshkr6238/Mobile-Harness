@@ -3,7 +3,7 @@
 ## Device requirements
 
 - ARM64 Android device
-- Android 9 or newer
+- Android 8 or newer
 - At least 4 GB RAM and approximately 2 GB free storage
 - Stable internet connection for first setup
 
