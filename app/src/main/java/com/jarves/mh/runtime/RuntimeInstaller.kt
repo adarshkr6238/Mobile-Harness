@@ -817,6 +817,8 @@ class RuntimeInstaller(private val context: Context) {
             "root/android-sdk",
             "root/maven",
             "root/.pocket-android-tools-version",
+            ANDROID_COMPAT_MARKER,
+            ANDROID_COMPAT_LIBRARY_DIR,
             "root/.gradle/caches",
             "root/.gradle/daemon",
             "root/.gradle/native",
@@ -981,6 +983,7 @@ class RuntimeInstaller(private val context: Context) {
         // Keep this outside the download/install branch so app updates repair
         // existing Android toolchains without downloading the bundles again.
         writeAndroidGradleConfiguration(rootfs)
+        applyAndroidCompatibilityOverlay()
 
         verifyGuest(
             proot,
@@ -988,6 +991,48 @@ class RuntimeInstaller(private val context: Context) {
                 "gradle --version && aapt2 version && test -f \"${'$'}ANDROID_HOME/platforms/android-36/android.jar\"",
             str(R.string.rt_install_verify_failed, "Android SDK, Gradle, Java"),
         )
+    }
+
+    /**
+     * The bundle's aapt2 and aapt binaries are built for Android 10 (API 29)
+     * and newer: they link against android_fdsan_* libc functions that Android
+     * 8 and 9 do not provide, so both programs fail to start and the toolchain
+     * check fails. On those releases, replace them with the API 24-compatible
+     * aarch64 builds bundled in the APK assets and stage their libraries at
+     * the Linux path those binaries load them from inside the guest.
+     */
+    @Synchronized
+    private fun applyAndroidCompatibilityOverlay() {
+        if (android.os.Build.VERSION.SDK_INT >= 29) return
+        val buildTools = File(rootfs, "root/android-sdk/build-tools/35.0.0")
+        val libraryDir = File(rootfs, ANDROID_COMPAT_LIBRARY_DIR)
+        val marker = File(rootfs, ANDROID_COMPAT_MARKER)
+        val files = runCatching {
+            context.assets.open("$ANDROID_COMPAT_ASSET_DIR/files.txt").bufferedReader().use { reader ->
+                reader.readLines()
+            }
+        }.getOrDefault(emptyList()).map(String::trim).filter(String::isNotBlank)
+        check(files.isNotEmpty()) { "Android compatibility files are missing from the app" }
+        fun targetFor(entry: String): File = when (entry) {
+            "aapt2" -> File(buildTools, "aapt2")
+            "aapt" -> File(buildTools, "aapt")
+            else -> {
+                require(entry.startsWith("lib/")) { "Unexpected Android compatibility file: $entry" }
+                File(libraryDir, entry.removePrefix("lib/"))
+            }
+        }
+        if (marker.readTextOrNull() == ANDROID_COMPAT_VERSION && files.all { targetFor(it).isFile }) return
+        libraryDir.mkdirs()
+        files.forEach { entry ->
+            val target = targetFor(entry)
+            target.parentFile?.mkdirs()
+            context.assets.open("$ANDROID_COMPAT_ASSET_DIR/$entry").use { input ->
+                FileOutputStream(target).use { output -> input.copyTo(output) }
+            }
+            Os.chmod(target.absolutePath, if (entry.startsWith("lib/")) 0b110100100 else 0b111101101)
+        }
+        marker.parentFile?.mkdirs()
+        marker.writeText(ANDROID_COMPAT_VERSION)
     }
 
     private suspend fun installRuntimeOverlay(
@@ -1230,7 +1275,9 @@ class RuntimeInstaller(private val context: Context) {
             File(rootfs, "root/android-sdk/build-tools/35.0.0/aapt2").isFile &&
             File(rootfs, "opt/gradle/gradle-8.14.3/bin/gradle").isFile &&
             File(rootfs, "root/maven/localMvnRepository").let { it.isDirectory && !it.list().isNullOrEmpty() } &&
-            File(rootfs, "root/.gradle/init.d/pocketdev-android.gradle").isFile
+            File(rootfs, "root/.gradle/init.d/pocketdev-android.gradle").isFile &&
+            (android.os.Build.VERSION.SDK_INT >= 29 ||
+                File(rootfs, ANDROID_COMPAT_MARKER).readTextOrNull() == ANDROID_COMPAT_VERSION)
     }
 
     private fun hasNativeAddonToolchain(targetRootfs: File): Boolean =
@@ -1492,7 +1539,9 @@ class RuntimeInstaller(private val context: Context) {
         )
         val outputFile = (verify as? NativeSpawnProcess)?.outputFile
         try {
-            withTimeout(60_000L) {
+            // Gradle's version check starts a JVM inside PRoot and can be slow
+            // on older phones, so allow several minutes for the whole probe.
+            withTimeout(240_000L) {
                 while (verify.isAlive) delay(50)
             }
             val exit = verify.waitFor()
@@ -2030,6 +2079,10 @@ printf '%s\n' '{"hookSpecificOutput":{"hookEventName":"PermissionRequest","decis
         )
         private const val ANDROID_AAPT2_GUEST_PATH = "/root/android-sdk/build-tools/35.0.0/aapt2"
         private const val ANDROID_AAPT2_HOST_PATH = "root/android-sdk/build-tools/35.0.0/aapt2"
+        private const val ANDROID_COMPAT_VERSION = "termux-aapt-16.0.0.4-1"
+        private const val ANDROID_COMPAT_MARKER = ".pocket-android-compat-version"
+        private const val ANDROID_COMPAT_ASSET_DIR = "android-compat"
+        private const val ANDROID_COMPAT_LIBRARY_DIR = "data/data/com.termux/files/usr/lib"
         private val CLAUDE_VERSION_PATTERN = Regex("[0-9]+\\.[0-9]+\\.[0-9]+")
         /** Pinned DeepSeek Harness release installed via npm inside the guest (verified 2026-09-06). */
         const val DSH_VERSION = "0.1.2-rc.1"

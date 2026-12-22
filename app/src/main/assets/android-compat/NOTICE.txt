@@ -1,0 +1,23 @@
+Android build-tools compatibility overlay for Android 8 and 9
+
+The aapt2 and aapt programs shipped in PocketDev's Android runtime bundle are
+built for Android 10 (API 29) and newer system libraries. On Android 8 and 9
+they cannot start because the system C library lacks the android_fdsan_*
+functions they link against.
+
+This overlay contains API 24-compatible aarch64 builds from the Termux project
+(https://github.com/termux/termux-packages) together with their runtime
+libraries. It replaces only aapt2 and aapt inside the guest Android SDK on
+Android 8 and 9. The files stay inside the app's private guest filesystem.
+
+Packages (https://packages.termux.dev/apt/termux-main):
+- aapt2 16.0.0.4-4 (Apache-2.0)
+- aapt 16.0.0.4-4 (Apache-2.0)
+- abseil-cpp 20260817.0 (Apache-2.0)
+- fmt 12.2.1 (MIT)
+- libc++ 30 (Apache-2.0 with LLVM exception)
+- libexpat 2.11.0 (MIT)
+- libpng 1.6.59 (libpng)
+- libprotobuf 36.2 (BSD-3-Clause)
+- libzopfli 1.0.3 (Apache-2.0)
+- zlib 1.4 (zlib)
