@@ -1964,7 +1964,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 if (enoughStorage) AndroidHealthStatus.PASSED else AndroidHealthStatus.WARNING,
                 if (enoughStorage) AndroidHealthFix.NONE else AndroidHealthFix.OPEN_STORAGE_SETTINGS,
             )
-            val installAllowed = Build.VERSION.SDK_INT < Build.VERSION_CODES.O || app.packageManager.canRequestPackageInstalls()
+            val installAllowed = app.packageManager.canRequestPackageInstalls()
             checks += AndroidHealthCheck(
                 "install", str(R.string.an_health_install_title),
                 if (installAllowed) str(R.string.an_health_install_ok) else str(R.string.an_health_install_missing),
@@ -2419,7 +2419,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     fun installAppUpdate() {
         val info = _state.value.appUpdate ?: return
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && !getApplication<Application>().packageManager.canRequestPackageInstalls()) {
+        if (!getApplication<Application>().packageManager.canRequestPackageInstalls()) {
             _state.update { it.copy(appUpdateStatus = AppUpdateStatus.PERMISSION_REQUIRED) }
             return
         }

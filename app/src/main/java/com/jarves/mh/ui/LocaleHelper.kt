@@ -5,7 +5,6 @@ import android.content.ContextWrapper
 import android.content.res.AssetManager
 import android.content.res.Configuration
 import android.content.res.Resources
-import android.os.Build
 import android.os.LocaleList
 import java.util.Locale
 
@@ -35,12 +34,7 @@ object LocaleHelper {
 
         Locale.setDefault(targetLocale)
         val config = Configuration(context.resources.configuration)
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
-            config.setLocales(LocaleList(targetLocale))
-        } else {
-            @Suppress("DEPRECATION")
-            config.locale = targetLocale
-        }
+        config.setLocales(LocaleList(targetLocale))
         config.setLayoutDirection(targetLocale)
         val configContext = context.createConfigurationContext(config)
         return LocalizedContext(context, configContext)

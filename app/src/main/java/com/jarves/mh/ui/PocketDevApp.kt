@@ -4112,7 +4112,7 @@ private fun ProjectsScreen(
     }
     val update = state.appUpdate
     if (showUpdateDialog && update != null) {
-        val canInstall = Build.VERSION.SDK_INT < Build.VERSION_CODES.O || context.packageManager.canRequestPackageInstalls()
+        val canInstall = context.packageManager.canRequestPackageInstalls()
         val downloading = state.appUpdateStatus == AppUpdateStatus.DOWNLOADING
         val installing = state.appUpdateStatus == AppUpdateStatus.INSTALLING
         val total = state.appUpdateTotalBytes
@@ -4152,7 +4152,7 @@ private fun ProjectsScreen(
                 Button(
                     enabled = !downloading && !installing,
                     onClick = {
-                        if (!canInstall && Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                        if (!canInstall) {
                             permissionLauncher.launch(
                                 Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:${context.packageName}")),
                             )
@@ -4594,7 +4594,7 @@ private fun WorkspaceScreen(
     val unknownAppsLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.StartActivityForResult(),
         onResult = {
-            if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O || context.packageManager.canRequestPackageInstalls()) {
+            if (context.packageManager.canRequestPackageInstalls()) {
                 pendingAndroidAction?.let(onAndroidAction)
             } else {
                 Toast.makeText(context, context.getString(R.string.ws_allow_app_installs), Toast.LENGTH_LONG).show()
@@ -4657,7 +4657,7 @@ private fun WorkspaceScreen(
     val activeChat = state.projectChats.firstOrNull { it.id == state.activeChatId }
     val requestAndroidAction: (AndroidAction) -> Unit = { action ->
         val mayInstall = action in setOf(AndroidAction.INSTALL, AndroidAction.RUN, AndroidAction.BUILD_AND_RUN)
-        if (mayInstall && Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && !context.packageManager.canRequestPackageInstalls()) {
+        if (mayInstall && !context.packageManager.canRequestPackageInstalls()) {
             pendingAndroidAction = action
             unknownAppsLauncher.launch(Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:${context.packageName}")))
         } else {
