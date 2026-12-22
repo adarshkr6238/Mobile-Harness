@@ -15,6 +15,7 @@
     <string name="ws_selected">Selected</string>
     <string name="ws_stack_included">included</string>
     <string name="ws_bundles_included_offline">All selected bundles are included in this offline app</string>
+    <string name="ws_preinstalled_included">Python and Android are included</string>
     <string name="ws_download_total_mb">Download: %1$d MB</string>
     <string name="ws_download_c_php_later">C/PHP packages download later</string>
     <string name="ws_download_wifi_recommended">Wi-Fi recommended</string>

@@ -49,6 +49,15 @@ val prepareOfflineRuntimeAssets = tasks.register<Sync>("prepareOfflineRuntimeAss
     into(generatedRuntimeAssets.map { it.dir("offline/runtime") })
 }
 
+val preparePreinstalledRuntimeAssets = tasks.register<Sync>("preparePreinstalledRuntimeAssets") {
+    from(
+        runtimeBundleDir.file("pocketdev-core-arm64-2026.09.5.tar.zst"),
+        runtimeBundleDir.file("pocketdev-python-arm64-2026.09.2.tar.zst"),
+        runtimeBundleDir.file("pocketdev-android-arm64-2026.09.1.tar.zst"),
+    )
+    into(generatedRuntimeAssets.map { it.dir("preinstalled/runtime") })
+}
+
 fun buildConfigString(value: String): String =
     "\"${value.replace("\\", "\\\\").replace("\"", "\\\"")}\""
 
@@ -85,8 +94,8 @@ android {
         targetSdk = if (playBuild) 36 else 28
         // Keep literal defaults so F-Droid's static manifest parser can detect
         // the tagged release. Gradle properties may still override Play builds.
-        versionCode = 12
-        versionName = "1.0.11"
+        versionCode = 13
+        versionName = "1.0.12"
         providers.gradleProperty("appVersionCode").orNull?.toIntOrNull()?.let { versionCode = it }
         providers.gradleProperty("appVersionName").orNull?.let { versionName = it }
 
@@ -110,6 +119,8 @@ android {
         create("online") {
             dimension = "runtimeDelivery"
             buildConfigField("boolean", "OFFLINE_RUNTIME_BUNDLES", "false")
+            buildConfigField("String", "EMBEDDED_RUNTIME_BUNDLES", "\"\"")
+            buildConfigField("String", "PREINSTALLED_STACKS", "\"\"")
             buildConfigField("String", "RUNTIME_RELEASE_BASE_URL", buildConfigString(runtimeReleaseBaseUrl))
             buildConfigField("String", "APP_UPDATE_MANIFEST_URL", buildConfigString(appUpdateManifestUrl))
             buildConfigField("String", "APP_VARIANT", "\"online\"")
@@ -117,13 +128,25 @@ android {
         create("offline") {
             dimension = "runtimeDelivery"
             buildConfigField("boolean", "OFFLINE_RUNTIME_BUNDLES", "true")
+            buildConfigField("String", "EMBEDDED_RUNTIME_BUNDLES", "\"core,claude,python,android,dsh\"")
+            buildConfigField("String", "PREINSTALLED_STACKS", "\"\"")
             buildConfigField("String", "RUNTIME_RELEASE_BASE_URL", buildConfigString(runtimeReleaseBaseUrl))
             buildConfigField("String", "APP_UPDATE_MANIFEST_URL", buildConfigString(appUpdateManifestUrl))
             buildConfigField("String", "APP_VARIANT", "\"offline\"")
         }
+        create("preinstalled") {
+            dimension = "runtimeDelivery"
+            buildConfigField("boolean", "OFFLINE_RUNTIME_BUNDLES", "false")
+            buildConfigField("String", "EMBEDDED_RUNTIME_BUNDLES", "\"core,python,android\"")
+            buildConfigField("String", "PREINSTALLED_STACKS", "\"PYTHON,ANDROID\"")
+            buildConfigField("String", "RUNTIME_RELEASE_BASE_URL", buildConfigString(runtimeReleaseBaseUrl))
+            buildConfigField("String", "APP_UPDATE_MANIFEST_URL", buildConfigString(appUpdateManifestUrl))
+            buildConfigField("String", "APP_VARIANT", "\"preinstalled\"")
+        }
     }
 
     sourceSets.getByName("offline").assets.srcDir(generatedRuntimeAssets.map { it.dir("offline") })
+    sourceSets.getByName("preinstalled").assets.srcDir(generatedRuntimeAssets.map { it.dir("preinstalled") })
 
     buildTypes {
         debug {
@@ -170,6 +193,12 @@ tasks.matching { it.name.startsWith("mergeOffline") && it.name.endsWith("Assets"
 
 tasks.matching { it.name.contains("Offline") && it.name.contains("lint", ignoreCase = true) }
     .configureEach { dependsOn(prepareOfflineRuntimeAssets) }
+
+tasks.matching { it.name.startsWith("mergePreinstalled") && it.name.endsWith("Assets") }
+    .configureEach { dependsOn(preparePreinstalledRuntimeAssets) }
+
+tasks.matching { it.name.contains("Preinstalled") && it.name.contains("lint", ignoreCase = true) }
+    .configureEach { dependsOn(preparePreinstalledRuntimeAssets) }
 
 tasks.register("playReadinessCheck") {
     group = "verification"

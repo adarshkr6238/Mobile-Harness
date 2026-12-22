@@ -87,6 +87,7 @@ import com.jarves.mh.runtime.AndroidLogcatState
 import com.jarves.mh.runtime.AndroidProjectTemplateGenerator
 import com.jarves.mh.runtime.RuntimeExecutionService
 import com.jarves.mh.runtime.RuntimeTaskController
+import com.jarves.mh.runtime.preinstalledDevStacks
 import com.jarves.mh.runtime.androidGradleCommand
 import com.jarves.mh.runtime.diagnoseAndroidBuildFailure
 import com.jarves.mh.runtime.findAndroidProjectRoot
@@ -530,7 +531,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             githubLogin = preferences.githubLogin.takeIf(String::isNotBlank),
             selectedDevStacks = preferences.selectedDevStacks.mapNotNull { name ->
                 runCatching { DevStack.valueOf(name) }.getOrNull()
-            }.toSet() + DevStack.WEB,
+            }.toSet() + DevStack.WEB + preinstalledDevStacks(),
             // Only people updating from an earlier version get the dialog; a new install has nothing "new".
             showWhatsNew = preferences.onboardingComplete && preferences.whatsNewSeenVersionCode < BuildConfig.VERSION_CODE,
             backupFeatureSeen = preferences.backupFeatureSeen,
@@ -2879,7 +2880,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     /** Called from the first-launch tool picker; persists the choice for setup and Settings. */
     fun toggleDevStack(stack: DevStack) {
-        if (stack == DevStack.WEB) return
+        if (stack == DevStack.WEB || stack in preinstalledDevStacks()) return
         val updated = _state.value.selectedDevStacks.toMutableSet().apply {
             if (!add(stack)) remove(stack)
         }

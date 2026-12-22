@@ -32,6 +32,16 @@ import org.json.JSONObject
 internal fun isBelowAntigravityMinimum(version: String): Boolean =
     isVersionNewer(RuntimeInstaller.AGY_MINIMUM_VERSION, version)
 
+/** True when the APK embeds the given runtime bundle instead of downloading it. */
+internal fun isRuntimeBundleEmbedded(key: String): Boolean =
+    BuildConfig.EMBEDDED_RUNTIME_BUNDLES.split(',').any { it.trim() == key }
+
+/** Toolchains that are always selected and embedded in this app variant. */
+internal fun preinstalledDevStacks(): Set<DevStack> =
+    BuildConfig.PREINSTALLED_STACKS.split(',').mapNotNull { name ->
+        runCatching { DevStack.valueOf(name.trim()) }.getOrNull()
+    }.toSet()
+
 private fun isVersionNewer(candidate: String, current: String): Boolean {
     fun parts(value: String) = Regex("\\d+").findAll(value).map { it.value.toIntOrNull() ?: 0 }.toList()
     val left = parts(candidate)
@@ -69,6 +79,7 @@ internal fun isSupportedDshVersion(version: String): Boolean =
 enum class RuntimeInstallEvent { STAGE, COMMAND, OUTPUT, DOWNLOAD, COMMAND_COMPLETED, COMPLETED }
 
 private data class RuntimeBundle(
+    val key: String,
     val label: String,
     val fileName: String,
     val sha256: String,
@@ -1089,7 +1100,7 @@ class RuntimeInstaller(private val context: Context) {
         to: Float,
         onProgress: suspend (RuntimeInstallProgress) -> Unit,
     ): File {
-        val useEmbedded = preferEmbedded || BuildConfig.OFFLINE_RUNTIME_BUNDLES
+        val useEmbedded = preferEmbedded || BuildConfig.OFFLINE_RUNTIME_BUNDLES || isRuntimeBundleEmbedded(bundle.key)
         if (useEmbedded) {
             downloads.mkdirs()
             val destination = File(downloads, bundle.fileName)
@@ -2088,6 +2099,7 @@ printf '%s\n' '{"hookSpecificOutput":{"hookEventName":"PermissionRequest","decis
         const val DSH_VERSION = "0.1.2-rc.1"
         private const val DSH_ANDROID_COMPATIBILITY_VERSION = "copyfile-excl-v1"
         private val CORE_BUNDLE = RuntimeBundle(
+            key = "core",
             label = "Core",
             fileName = "pocketdev-core-arm64-2026.09.5.tar.zst",
             sha256 = "df0cf7251c74f82d424231e3804114a4ca66b16130eea9abab11e220dc7ac012",
@@ -2096,24 +2108,28 @@ printf '%s\n' '{"hookSpecificOutput":{"hookEventName":"PermissionRequest","decis
         private const val CLAUDE_BUNDLED_VERSION = "2.1.316"
         private const val CLAUDE_GUEST_PATH = "/usr/local/bin/claude"
         private val CLAUDE_BUNDLE = RuntimeBundle(
+            key = "claude",
             label = "Claude Code",
             fileName = "pocketdev-claude-arm64-2026.11.1.tar.zst",
             sha256 = "26316a6481983e5f42d362b4b6fdfa0441a1c27e9ddc74eb33fd4fcbba4fe3eb",
             compressedBytes = 116_997_995L,
         )
         private val PYTHON_BUNDLE = RuntimeBundle(
+            key = "python",
             label = "Python",
             fileName = "pocketdev-python-arm64-2026.09.2.tar.zst",
             sha256 = "6b3f56f7743fec142bc045db3ea561ee83fe89af87c2799165ef60351164ef85",
             compressedBytes = 55_419_626L,
         )
         private val ANDROID_BUNDLE = RuntimeBundle(
+            key = "android",
             label = "Android",
             fileName = "pocketdev-android-arm64-2026.09.1.tar.zst",
             sha256 = "01bea058ebcb17416d1eb08c0211b3782da3228eb3c8348eb3719f2d61dd3ec6",
             compressedBytes = 569_652_007L,
         )
         private val DSH_BUNDLE = RuntimeBundle(
+            key = "dsh",
             label = "DeepSeek Harness",
             fileName = "pocketdev-dsh-arm64-2026.09.1.tar.zst",
             sha256 = "88e6a23ba74e1cd74a2c923b7e0d6bd78ba4b7e5f8a9b649f12bf4ffe158cce5",

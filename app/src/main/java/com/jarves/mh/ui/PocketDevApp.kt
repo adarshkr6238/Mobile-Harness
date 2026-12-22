@@ -242,6 +242,8 @@ import com.jarves.mh.model.WorkspaceEntry
 import com.jarves.mh.model.projectSlug
 import com.jarves.mh.runtime.RuntimeExecutionService
 import com.jarves.mh.runtime.RuntimeSetupService
+import com.jarves.mh.runtime.isRuntimeBundleEmbedded
+import com.jarves.mh.runtime.preinstalledDevStacks
 import com.jarves.mh.runtime.supportsArm64Runtime
 import com.jarves.mh.runtime.AntigravityAuthStatus
 import com.jarves.mh.runtime.AndroidAction
@@ -1444,7 +1446,7 @@ private fun RuntimeSetupPromptScreen(
                         Spacer(Modifier.width(11.dp))
                         Column(Modifier.weight(1f)) {
                             Text(
-                                if (BuildConfig.OFFLINE_RUNTIME_BUNDLES) stringResource(R.string.runtime_setup_core_runtime) else stringResource(R.string.runtime_setup_core_runtime_download),
+                                if (BuildConfig.OFFLINE_RUNTIME_BUNDLES || isRuntimeBundleEmbedded("core")) stringResource(R.string.runtime_setup_core_runtime) else stringResource(R.string.runtime_setup_core_runtime_download),
                                 color = MaterialTheme.colorScheme.onSurface,
                                 fontWeight = FontWeight.SemiBold,
                                 fontSize = 13.5.sp,
@@ -1502,11 +1504,12 @@ private fun RuntimeSetupPromptScreen(
                     border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
                 ) {
                     Column {
+                        val preinstalled = preinstalledDevStacks()
                         DevStack.entries.forEachIndexed { index, stack ->
                             DevStackChoiceRow(
                                 stack = stack,
-                                selected = stack == DevStack.WEB || stack in selectedStacks,
-                                locked = stack == DevStack.WEB,
+                                selected = stack == DevStack.WEB || stack in preinstalled || stack in selectedStacks,
+                                locked = stack == DevStack.WEB || stack in preinstalled,
                                 onClick = { onToggleStack(stack) },
                             )
                             if (index != DevStack.entries.lastIndex) {
@@ -1603,28 +1606,34 @@ private fun setupTimeEstimate(selected: Set<DevStack>): String {
 @Composable
 private fun stackDownloadLabel(stack: DevStack): String = when {
     stack == DevStack.WEB -> " · " + stringResource(R.string.ws_stack_included)
-    BuildConfig.OFFLINE_RUNTIME_BUNDLES && stack in setOf(DevStack.PYTHON, DevStack.ANDROID) -> " · " + stringResource(R.string.ws_stack_included)
-    !BuildConfig.OFFLINE_RUNTIME_BUNDLES && stack == DevStack.PYTHON -> " · 55 MB"
-    !BuildConfig.OFFLINE_RUNTIME_BUNDLES && stack == DevStack.ANDROID -> " · 570 MB"
+    stack == DevStack.PYTHON && isRuntimeBundleEmbedded("python") -> " · " + stringResource(R.string.ws_stack_included)
+    stack == DevStack.ANDROID && isRuntimeBundleEmbedded("android") -> " · " + stringResource(R.string.ws_stack_included)
+    stack == DevStack.PYTHON -> " · 55 MB"
+    stack == DevStack.ANDROID -> " · 570 MB"
     else -> ""
 }
 
 @Composable
 private fun toolchainDownloadSummary(selected: Set<DevStack>, agent: AgentKind): String {
     if (BuildConfig.OFFLINE_RUNTIME_BUNDLES) return stringResource(R.string.ws_bundles_included_offline)
-    val total = CORE_RUNTIME_DOWNLOAD_MB +
+    val total =
+        (if (isRuntimeBundleEmbedded("core")) 0 else CORE_RUNTIME_DOWNLOAD_MB) +
         when (agent) {
             AgentKind.CLAUDE_CODE -> CLAUDE_RUNTIME_DOWNLOAD_MB
             AgentKind.DEEPSEEK_HARNESS -> DSH_RUNTIME_DOWNLOAD_MB
             AgentKind.ANTIGRAVITY -> AGY_RUNTIME_DOWNLOAD_MB
         } +
-        (if (DevStack.PYTHON in selected) PYTHON_RUNTIME_DOWNLOAD_MB else 0) +
-        (if (DevStack.ANDROID in selected) ANDROID_RUNTIME_DOWNLOAD_MB else 0)
+        (if (DevStack.PYTHON in selected && !isRuntimeBundleEmbedded("python")) PYTHON_RUNTIME_DOWNLOAD_MB else 0) +
+        (if (DevStack.ANDROID in selected && !isRuntimeBundleEmbedded("android")) ANDROID_RUNTIME_DOWNLOAD_MB else 0)
     val laterPackages = selected.intersect(setOf(DevStack.CPP, DevStack.PHP))
     val downloadText = stringResource(R.string.ws_download_total_mb, total)
     val laterText = stringResource(R.string.ws_download_c_php_later)
     val wifiText = stringResource(R.string.ws_download_wifi_recommended)
     return buildString {
+        if (BuildConfig.PREINSTALLED_STACKS.isNotBlank()) {
+            append(stringResource(R.string.ws_preinstalled_included))
+            append(" · ")
+        }
         append(downloadText)
         if (laterPackages.isNotEmpty()) append(" · ").append(laterText)
         if (total >= 500) append(" · ").append(wifiText)
