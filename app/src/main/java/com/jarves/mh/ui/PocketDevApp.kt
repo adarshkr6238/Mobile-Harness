@@ -4711,7 +4711,6 @@ private fun WorkspaceScreen(
     if (state.openedFile != null) {
         FileViewerScreen(
             file = state.openedFile,
-            editingAllowed = !state.isRunning && !state.projectTerminalRunning && !state.androidBuildRunning,
             onClose = {
                 onCloseFile()
                 selectedTab = WorkspaceTab.FILES
@@ -5607,7 +5606,6 @@ private fun AndroidHealthCheckCard(
 @Composable
 private fun FileViewerScreen(
     file: OpenedFileState,
-    editingAllowed: Boolean,
     onClose: () -> Unit,
     onBeginEdit: () -> Unit,
     onDraftChange: (String) -> Unit,
@@ -5700,7 +5698,7 @@ private fun FileViewerScreen(
                 actions = {
                     if (file.editing) {
                         TextButton(onClick = ::leaveEditor, enabled = !file.saving) { Text(stringResource(R.string.cancel)) }
-                        IconButton(onClick = onSave, enabled = file.dirty && !file.saving && editingAllowed) {
+                        IconButton(onClick = onSave, enabled = file.dirty && !file.saving) {
                             if (file.saving) CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
                             else Icon(Icons.Default.Save, stringResource(R.string.save_file))
                         }
@@ -5720,7 +5718,7 @@ private fun FileViewerScreen(
                             }
                         }
                         if (file.readOnlyReason == null) {
-                            IconButton(onClick = onBeginEdit, enabled = editingAllowed) {
+                            IconButton(onClick = onBeginEdit) {
                                 Icon(Icons.Default.Edit, stringResource(R.string.edit_file))
                             }
                         }
@@ -5749,6 +5747,8 @@ private fun FileViewerScreen(
                 file.editing -> {
                     val vertical = rememberScrollState()
                     val horizontal = rememberScrollState()
+                    val editorFocus = remember { FocusRequester() }
+                    LaunchedEffect(Unit) { runCatching { editorFocus.requestFocus() } }
                     Column(Modifier.fillMaxSize().background(codeBackground)) {
                         CompositionLocalProvider(LocalContentColor provides codeText) {
                         Row(
@@ -5843,6 +5843,7 @@ private fun FileViewerScreen(
                                 },
                                 modifier = Modifier
                                     .weight(1f)
+                                    .focusRequester(editorFocus)
                                     .horizontalScroll(horizontal)
                                     .widthIn(min = 720.dp)
                                     .padding(vertical = 10.dp, horizontal = 8.dp),

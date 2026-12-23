@@ -4333,9 +4333,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     fun beginFileEdit() {
         val current = _state.value
         val opened = current.openedFile ?: return
-        if (opened.loading || opened.readOnlyReason != null || opened.content == null ||
-            current.isRunning || current.projectTerminalRunning || current.androidBuildRunning
-        ) return
+        if (opened.loading || opened.readOnlyReason != null || opened.content == null) return
         _state.update { it.copy(openedFile = opened.copy(editing = true, draft = opened.content, dirty = false, conflict = false)) }
     }
 
@@ -4366,9 +4364,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         val current = _state.value
         val project = current.activeProject ?: return
         val opened = current.openedFile ?: return
-        if (!opened.editing || opened.saving || !opened.dirty || current.isRunning ||
-            current.projectTerminalRunning || current.androidBuildRunning
-        ) return
+        if (!opened.editing || opened.saving || !opened.dirty) return
         _state.update { it.copy(openedFile = opened.copy(saving = true, conflict = false)) }
         viewModelScope.launch {
             val result = withContext(Dispatchers.IO) {
